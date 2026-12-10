@@ -161,7 +161,6 @@
             display: flex;
             flex-direction: column;
             align-items: center;
-            overflow-x: auto;
             padding-bottom: 20px;
         }
 
@@ -366,6 +365,56 @@
             color: var(--azul-escuro);
             min-height: 20px;
         }
+
+        @media (max-width: 600px) {
+            body {
+                padding: 16px;
+            }
+
+            .painel-controle {
+                padding: 24px 18px;
+                margin-bottom: 24px;
+            }
+
+            .painel-controle h1 {
+                font-size: clamp(1.4rem, 5.5vw, 1.65rem);
+            }
+
+            .painel-controle p {
+                font-size: 0.95rem;
+            }
+
+            .btn {
+                width: 100%;
+                justify-content: center;
+                padding: 14px 16px;
+            }
+
+            .aviso-preview {
+                align-self: stretch;
+                text-align: center;
+                font-size: 0.8rem;
+            }
+        }
+
+        @media (max-width: 360px) {
+            body {
+                padding: 12px;
+            }
+
+            .painel-controle {
+                padding: 22px 14px;
+            }
+
+            .badge-ministerio {
+                padding: 6px 10px;
+                font-size: 0.75rem;
+            }
+
+            .painel-controle h1 {
+                font-size: 1.35rem;
+            }
+        }
     </style>
 </head>
 <body>
@@ -491,10 +540,24 @@
         const btnBaixar = document.getElementById('btnBaixarPdf');
         const dataHoraImpressao = document.getElementById('data-hora-impressao');
         const imagemAssinatura = document.querySelector('.assinatura-img');
+        const elementoCertificado = document.getElementById('certificado-canvas');
+        const previewWrapper = elementoCertificado.parentElement;
 
         imagemAssinatura.draggable = false;
         imagemAssinatura.addEventListener('contextmenu', event => event.preventDefault());
         imagemAssinatura.addEventListener('dragstart', event => event.preventDefault());
+
+        function ajustarEscalaPrevia() {
+            const larguraDisponivel = previewWrapper.clientWidth;
+            if (larguraDisponivel > 0) {
+                elementoCertificado.style.zoom = Math.min(1, larguraDisponivel / elementoCertificado.offsetWidth).toString();
+            }
+        }
+
+        window.addEventListener('resize', ajustarEscalaPrevia);
+        const observadorEscalaPrevia = new ResizeObserver(ajustarEscalaPrevia);
+        observadorEscalaPrevia.observe(previewWrapper);
+        ajustarEscalaPrevia();
 
         function atualizarDataHoraImpressao() {
             const agora = new Date();
@@ -561,14 +624,18 @@
                 await document.fonts.ready;
                 atualizarDataHoraImpressao();
 
-                const elementoCertificado = document.getElementById('certificado-canvas');
-
                 // Renderiza o certificado em alta definição (scale: 2 para qualidade de impressão)
                 const canvas = await html2canvas(elementoCertificado, {
                     scale: 2,
                     useCORS: true,
                     backgroundColor: '#ffffff',
-                    logging: false
+                    logging: false,
+                    onclone: documentoClonado => {
+                        documentoClonado.getElementById('certificado-canvas').style.zoom = '1';
+                        const previewClonado = documentoClonado.querySelector('.preview-wrapper');
+                        previewClonado.style.alignItems = 'flex-start';
+                        previewClonado.style.overflow = 'visible';
+                    }
                 });
 
                 const imgData = canvas.toDataURL('image/jpeg', 0.98);
