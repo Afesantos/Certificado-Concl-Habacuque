@@ -1,0 +1,590 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Certificado - Estudo do Livro de Habacuque | Ministério 50+ PIBJI</title>
+    
+    <!-- Fontes do Google (Cursiva elegante para o nome + Montserrat/Merriweather para o certificado) -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Alex+Brush&family=Great+Vibes&family=Lora:ital,wght@0,600;1,400&family=Montserrat:wght@400;600;700;800&display=swap" rel="stylesheet">
+
+    <!-- Bibliotecas para gerar imagem de alta resolução e exportar PDF -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+
+    <style>
+        :root {
+            --azul-escuro: #163269;
+            --azul-medio: #1d4e89;
+            --azul-claro: #1c92d2;
+            --dourado: #d4af37;
+            --bg-pagina: #f0f4f8;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: 'Montserrat', sans-serif;
+            background-color: var(--bg-pagina);
+            color: #1e293b;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        /* Painel de Boas-vindas e Formulário */
+        .painel-controle {
+            background: #ffffff;
+            max-width: 750px;
+            width: 100%;
+            padding: 30px;
+            border-radius: 16px;
+            box-shadow: 0 10px 25px rgba(22, 50, 105, 0.08);
+            text-align: center;
+            margin-bottom: 30px;
+            border-top: 6px solid var(--azul-escuro);
+        }
+
+        .badge-ministerio {
+            display: inline-block;
+            background-color: #e0ebff;
+            color: var(--azul-escuro);
+            font-weight: 700;
+            font-size: 0.85rem;
+            padding: 6px 14px;
+            border-radius: 20px;
+            margin-bottom: 12px;
+            letter-spacing: 0.5px;
+        }
+
+        .painel-controle h1 {
+            color: var(--azul-escuro);
+            font-size: 1.75rem;
+            margin-bottom: 10px;
+        }
+
+        .painel-controle p {
+            color: #475569;
+            font-size: 1rem;
+            line-height: 1.5;
+            margin-bottom: 22px;
+        }
+
+        .form-grupo {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            max-width: 520px;
+            margin: 0 auto;
+        }
+
+        .input-nome {
+            width: 100%;
+            padding: 14px 18px;
+            font-size: 1.1rem;
+            font-family: 'Montserrat', sans-serif;
+            border: 2px solid #cbd5e1;
+            border-radius: 10px;
+            outline: none;
+            transition: border-color 0.2s, box-shadow 0.2s;
+            text-align: center;
+        }
+
+        .input-nome:focus {
+            border-color: var(--azul-claro);
+            box-shadow: 0 0 0 4px rgba(28, 146, 210, 0.15);
+        }
+
+        .botoes-acao {
+            display: flex;
+            gap: 12px;
+            justify-content: center;
+            flex-wrap: wrap;
+            margin-top: 8px;
+        }
+
+        .btn {
+            padding: 14px 26px;
+            font-size: 1rem;
+            font-weight: 700;
+            font-family: 'Montserrat', sans-serif;
+            border: none;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: transform 0.15s, background-color 0.2s, box-shadow 0.2s;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .btn:active {
+            transform: scale(0.98);
+        }
+
+        .btn-gerar {
+            background-color: var(--azul-escuro);
+            color: #ffffff;
+        }
+
+        .btn-gerar:hover {
+            background-color: #0f234d;
+        }
+
+        .btn-download {
+            background-color: #15803d;
+            color: #ffffff;
+            box-shadow: 0 4px 14px rgba(21, 128, 61, 0.3);
+        }
+
+        .btn-download:hover {
+            background-color: #166534;
+        }
+
+        .btn-download:disabled {
+            background-color: #94a3b8;
+            cursor: not-allowed;
+            box-shadow: none;
+        }
+
+        /* Wrapper responsivo para visualização do certificado na tela */
+        .preview-wrapper {
+            width: 100%;
+            max-width: 1050px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            overflow-x: auto;
+            padding-bottom: 20px;
+        }
+
+        .aviso-preview {
+            font-size: 0.9rem;
+            color: #64748b;
+            margin-bottom: 12px;
+            font-weight: 600;
+        }
+
+        /* =========================================================
+           DESIGN DO CERTIFICADO (Proporção A4 Paisagem: 1000x707px)
+           ========================================================= */
+        #certificado-canvas {
+            width: 1000px;
+            height: 707px;
+            background: radial-gradient(circle at 50% 45%, #ffffff 55%, #eef2f6 100%);
+            position: relative;
+            overflow: hidden;
+            box-shadow: 0 15px 35px rgba(0, 0, 0, 0.15);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: space-between;
+            padding: 48px 70px 38px 70px;
+            user-select: none;
+            flex-shrink: 0;
+        }
+
+        /* Elemento SVG único para garantir a captura de todas as decorações no PDF */
+        .decoracoes-certificado {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 2;
+            pointer-events: none;
+        }
+
+        /* Conteúdo central do certificado */
+        .cert-conteudo {
+            position: relative;
+            z-index: 3;
+            width: 100%;
+            text-align: center;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        .cert-titulo {
+            font-size: 62px;
+            font-weight: 800;
+            color: #163269;
+            letter-spacing: 2px;
+            line-height: 1;
+            margin-top: 8px;
+        }
+
+        .cert-subtitulo {
+            font-size: 28px;
+            font-weight: 800;
+            color: #0f172a;
+            letter-spacing: 1.5px;
+            margin-top: 6px;
+        }
+
+        .cert-ministerio-topo {
+            font-size: 16px;
+            font-weight: 700;
+            color: #1c92d2;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            margin-top: 10px;
+        }
+
+        .cert-conferido {
+            font-size: 19px;
+            font-weight: 600;
+            color: #1e293b;
+            margin-top: 22px;
+        }
+
+        /* Área do Nome do Aluno */
+        .aluno-box {
+            width: 720px;
+            margin-top: 10px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        .aluno-nome-texto {
+            font-family: 'Great Vibes', 'Alex Brush', cursive;
+            font-size: 56px;
+            color: #0f172a;
+            min-height: 68px;
+            line-height: 1.15;
+            padding: 0 15px;
+            white-space: nowrap;
+        }
+
+        .linha-aluno {
+            width: 100%;
+            height: 1.5px;
+            background-color: #475569;
+            margin-top: 2px;
+        }
+
+        .label-participante {
+            font-size: 14px;
+            font-weight: 600;
+            color: #334155;
+            margin-top: 6px;
+        }
+
+        /* Texto de conclusão do curso */
+        .cert-texto-curso {
+            margin-top: 20px;
+            font-size: 18px;
+            font-weight: 600;
+            color: #1e293b;
+        }
+
+        .cert-nome-curso {
+            font-family: 'Lora', serif;
+            font-size: 27px;
+            font-weight: 700;
+            color: #163269;
+            margin: 6px 0;
+            letter-spacing: 0.5px;
+        }
+
+        .cert-descricao {
+            font-size: 17px;
+            font-weight: 600;
+            color: #1e293b;
+            line-height: 1.45;
+            max-width: 760px;
+        }
+
+        /* Rodapé com assinatura do Prof. Agnaldo */
+        .cert-rodape {
+            position: relative;
+            z-index: 3;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            margin-top: 10px;
+        }
+
+        .assinatura-img {
+            height: 136px;
+            width: auto;
+            object-fit: contain;
+            margin-bottom: -10px;
+            mix-blend-mode: multiply;
+        }
+
+        .linha-assinatura {
+            width: 280px;
+            height: 1.5px;
+            background-color: #475569;
+        }
+
+        .prof-nome {
+            font-size: 16px;
+            font-weight: 800;
+            color: #0f172a;
+            margin-top: 5px;
+        }
+
+        .prof-cargo {
+            font-size: 14px;
+            font-weight: 600;
+            color: #334155;
+        }
+
+        .cert-data-impressao {
+            position: absolute;
+            right: 0;
+            bottom: 8px;
+            left: 0;
+            z-index: 3;
+            color: #475569;
+            font-size: 11px;
+            font-weight: 600;
+            line-height: 1.2;
+            text-align: center;
+        }
+
+        /* Mensagem de status de geração */
+        #status-msg {
+            margin-top: 10px;
+            font-size: 0.9rem;
+            font-weight: 600;
+            color: var(--azul-escuro);
+            min-height: 20px;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Seção de Boas-Vindas e Entrada de Dados -->
+    <div class="painel-controle">
+        <span class="badge-ministerio">Ministério 50+ PIBJI • 2026</span>
+        <h1>Bem-vindo(a) à Emissão de Certificados!</h1>
+        <p>
+            Parabéns pela conclusão do <strong>Estudo do Livro de Habacuque</strong>.<br>
+            Digite seu <strong>nome completo</strong> no campo abaixo para visualizar e baixar seu certificado personalizado em PDF.
+        </p>
+
+        <div class="form-grupo">
+            <input 
+                type="text" 
+                id="inputNomeAluno" 
+                class="input-nome" 
+                placeholder="Digite seu nome completo aqui..." 
+                maxlength="48"
+                autocomplete="name"
+            >
+            <div class="botoes-acao">
+                <button type="button" class="btn btn-download" id="btnBaixarPdf" onclick="baixarCertificadoPDF()">
+                    <svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M7 10l5 5m0 0l5-5m-5 5V3"/>
+                    </svg>
+                    Baixar Certificado em PDF
+                </button>
+            </div>
+            <div id="status-msg"></div>
+        </div>
+    </div>
+
+    <!-- Área de Pré-visualização do Certificado -->
+    <div class="preview-wrapper">
+        <div class="aviso-preview">Pré-visualização do Certificado (Atualizada em tempo real)</div>
+
+        <div id="certificado-canvas">
+            <!-- Decorações agrupadas em um único SVG para exportação completa em PDF -->
+            <svg class="decoracoes-certificado" viewBox="0 0 1000 707" width="1000" height="707" xmlns="http://www.w3.org/2000/svg">
+                <svg x="0" y="0" width="260" height="540" viewBox="0 0 260 540" fill="none">
+                    <path d="M0 0H210C155 95 95 190 45 310C20 370 8 425 0 470V0Z" fill="#163269"/>
+                    <path d="M0 60C55 30 95 25 115 45C145 75 95 220 48 355C24 425 10 485 0 530V60Z" fill="url(#gradAzul1)"/>
+                    <path d="M0 240C35 280 42 350 18 440C10 470 4 500 0 520V240Z" fill="#0e2249" opacity="0.6"/>
+                    <defs>
+                        <linearGradient id="gradAzul1" x1="0" y1="30" x2="120" y2="500" gradientUnits="userSpaceOnUse">
+                            <stop offset="0%" stop-color="#29abe2"/>
+                            <stop offset="55%" stop-color="#1c75bc"/>
+                            <stop offset="100%" stop-color="#163269"/>
+                        </linearGradient>
+                    </defs>
+                </svg>
+                <svg x="750" y="417" width="250" height="290" viewBox="0 0 250 290" fill="none">
+                    <path d="M250 290H45C95 215 155 135 205 45C225 10 240 0 250 0V290Z" fill="#163269"/>
+                    <path d="M250 290H115C150 225 190 155 225 85C236 62 244 45 250 32V290Z" fill="url(#gradAzul2)"/>
+                    <defs>
+                        <linearGradient id="gradAzul2" x1="115" y1="290" x2="250" y2="40" gradientUnits="userSpaceOnUse">
+                            <stop offset="0%" stop-color="#29abe2"/>
+                            <stop offset="100%" stop-color="#1b5299"/>
+                        </linearGradient>
+                    </defs>
+                </svg>
+                <svg x="793" y="42" width="155" height="210" viewBox="0 0 160 220" fill="none">
+                    <path d="M52 125L28 195L56 182L70 205L85 135H52Z" fill="#163269"/>
+                    <path d="M108 125L132 195L104 182L90 205L75 135H108Z" fill="#1d438a"/>
+                    <circle cx="80" cy="78" r="64" fill="#d4af37" stroke="#b58924" stroke-width="3" stroke-dasharray="8 4"/>
+                    <circle cx="80" cy="78" r="57" fill="url(#ouroGrad)"/>
+                    <circle cx="80" cy="78" r="47" fill="#163269"/>
+                    <circle cx="80" cy="78" r="41" fill="url(#ouroCentro)" stroke="#f6e27a" stroke-width="1.5"/>
+                    <defs>
+                        <linearGradient id="ouroGrad" x1="25" y1="25" x2="135" y2="135" gradientUnits="userSpaceOnUse">
+                            <stop offset="0%" stop-color="#f9e27d"/>
+                            <stop offset="50%" stop-color="#d4af37"/>
+                            <stop offset="100%" stop-color="#9e761c"/>
+                        </linearGradient>
+                        <linearGradient id="ouroCentro" x1="40" y1="40" x2="120" y2="120" gradientUnits="userSpaceOnUse">
+                            <stop offset="0%" stop-color="#fff1a8"/>
+                            <stop offset="50%" stop-color="#dfb849"/>
+                            <stop offset="100%" stop-color="#b38728"/>
+                        </linearGradient>
+                    </defs>
+                </svg>
+            </svg>
+
+            <!-- Conteúdo Textual -->
+            <div class="cert-conteudo">
+                <div class="cert-titulo">CERTIFICADO</div>
+                <div class="cert-subtitulo">DE CONCLUSÃO</div>
+                <div class="cert-ministerio-topo">Ministério 50+ PIBJI - 2026</div>
+
+                <div class="cert-conferido">Este certificado é conferido a</div>
+
+                <div class="aluno-box">
+                    <div id="nomeNoCertificado" class="aluno-nome-texto">Nome do Aluno</div>
+                    <div class="linha-aluno"></div>
+                    <div class="label-participante">Nome do Participante</div>
+                </div>
+
+                <div class="cert-texto-curso">pela conclusão com êxito do curso de</div>
+                <div class="cert-nome-curso">ESTUDO DO LIVRO DE HABACUQUE</div>
+                <div class="cert-descricao">
+                    realizado no ano de 2026 pelo <strong>Ministério 50+ PIBJI</strong>, com dedicação e empenho<br>
+                    no estudo das Escrituras Sagradas.
+                </div>
+            </div>
+
+            <!-- Assinatura do Professor Agnaldo -->
+            <div class="cert-rodape">
+                <img src="data:image/png;base64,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" alt="Assinatura Prof. Agnaldo Fernandes" class="assinatura-img">
+                <div class="linha-assinatura"></div>
+                <div class="prof-nome">Prof. Agnaldo Fernandes</div>
+                <div class="prof-cargo">Professor</div>
+            </div>
+            <div id="data-hora-impressao" class="cert-data-impressao"></div>
+        </div>
+    </div>
+
+    <script>
+        const inputNome = document.getElementById('inputNomeAluno');
+        const nomeCertificado = document.getElementById('nomeNoCertificado');
+        const statusMsg = document.getElementById('status-msg');
+        const btnBaixar = document.getElementById('btnBaixarPdf');
+        const dataHoraImpressao = document.getElementById('data-hora-impressao');
+
+        function atualizarDataHoraImpressao() {
+            const agora = new Date();
+            const padronizar = valor => String(valor).padStart(2, '0');
+            const data = `${padronizar(agora.getDate())}/${padronizar(agora.getMonth() + 1)}/${agora.getFullYear()}`;
+            const hora = `${padronizar(agora.getHours())}:${padronizar(agora.getMinutes())}:${padronizar(agora.getSeconds())}`;
+            dataHoraImpressao.textContent = `Data: ${data} | Hora: ${hora}`;
+        }
+
+        atualizarDataHoraImpressao();
+
+        // Atualiza o nome no certificado em tempo real e ajusta o tamanho da fonte se o nome for muito longo
+        inputNome.addEventListener('input', function () {
+            const valor = this.value.trim();
+            
+            if (valor.length === 0) {
+                nomeCertificado.textContent = 'Nome do Aluno';
+                nomeCertificado.style.fontSize = '56px';
+                return;
+            }
+
+            nomeCertificado.textContent = valor;
+
+            // Ajuste dinâmico para nomes extensos não ultrapassarem a linha
+            if (valor.length > 36) {
+                nomeCertificado.style.fontSize = '40px';
+            } else if (valor.length > 28) {
+                nomeCertificado.style.fontSize = '46px';
+            } else {
+                nomeCertificado.style.fontSize = '56px';
+            }
+        });
+
+        // Gera o arquivo PDF contendo a imagem em alta resolução do certificado
+        async function baixarCertificadoPDF() {
+            const nomeDigitado = inputNome.value.trim();
+
+            if (!nomeDigitado) {
+                statusMsg.style.color = '#dc2626';
+                statusMsg.textContent = 'Por favor, digite seu nome completo antes de baixar o certificado.';
+                inputNome.focus();
+                return;
+            }
+
+            try {
+                btnBaixar.disabled = true;
+                statusMsg.style.color = '#163269';
+                statusMsg.textContent = 'Gerando seu certificado em PDF, aguarde um instante...';
+
+                // Garante que as fontes externas (Great Vibes / Montserrat) estejam carregadas
+                await document.fonts.ready;
+                atualizarDataHoraImpressao();
+
+                const elementoCertificado = document.getElementById('certificado-canvas');
+
+                // Renderiza o certificado em alta definição (scale: 2 para qualidade de impressão)
+                const canvas = await html2canvas(elementoCertificado, {
+                    scale: 2,
+                    useCORS: true,
+                    backgroundColor: '#ffffff',
+                    logging: false
+                });
+
+                const imgData = canvas.toDataURL('image/jpeg', 0.98);
+
+                // Cria o PDF no formato A4 em paisagem
+                const { jsPDF } = window.jspdf;
+                const pdf = new jsPDF({
+                    orientation: 'landscape',
+                    unit: 'mm',
+                    format: 'a4'
+                });
+
+                const pdfWidth = pdf.internal.pageSize.getWidth();   // 297 mm
+                const pdfHeight = pdf.internal.pageSize.getHeight(); // 210 mm
+
+                // Insere a imagem do certificado ocupando a página inteira
+                pdf.addImage(imgData, 'JPEG', 0, 0, pdfWidth, pdfHeight);
+
+                // Formata o nome do arquivo do certificado
+                const nomeArquivoLimpo = nomeDigitado
+                    .normalize('NFD')
+                    .replace(/[\u0300-\u036f]/g, '')
+                    .replace(/[^a-zA-Z0-9\s]/g, '')
+                    .trim()
+                    .replace(/\s+/g, '_');
+
+                pdf.save(`Certificado_Habacuque_2026_${nomeArquivoLimpo}.pdf`);
+
+                statusMsg.style.color = '#15803d';
+                statusMsg.textContent = 'Certificado baixado com sucesso!';
+            } catch (erro) {
+                console.error('Erro ao gerar PDF:', erro);
+                statusMsg.style.color = '#dc2626';
+                statusMsg.textContent = 'Ocorreu um erro ao gerar o PDF. Tente novamente.';
+            } finally {
+                btnBaixar.disabled = false;
+            }
+        }
+    </script>
+</body>
+</html>
