@@ -415,6 +415,34 @@
                 font-size: 1.35rem;
             }
         }
+
+        .logo-fundo {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 500px;
+            height: auto;
+            opacity: 0.14;
+            z-index: 1;
+            pointer-events: none;
+            user-select: none;
+        }
+
+        .spinner {
+            width: 18px;
+            height: 18px;
+            border: 3px solid rgba(255, 255, 255, 0.3);
+            border-radius: 50%;
+            border-top-color: #ffffff;
+            animation: spin 0.8s linear infinite;
+            display: inline-block;
+            vertical-align: middle;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
     </style>
 </head>
 <body>
@@ -454,6 +482,9 @@
         <div class="aviso-preview">Pré-visualização do Certificado (Atualizada em tempo real)</div>
 
         <div id="certificado-canvas">
+            <!-- Logo de fundo com transparência -->
+            <img src="50mais_logo1.png" class="logo-fundo" alt="">
+
             <!-- Decorações agrupadas em um único SVG para exportação completa em PDF -->
             <svg class="decoracoes-certificado" viewBox="0 0 1000 707" width="1000" height="707" xmlns="http://www.w3.org/2000/svg">
                 <svg x="0" y="0" width="260" height="540" viewBox="0 0 260 540" fill="none">
@@ -550,7 +581,10 @@
         function ajustarEscalaPrevia() {
             const larguraDisponivel = previewWrapper.clientWidth;
             if (larguraDisponivel > 0) {
-                elementoCertificado.style.zoom = Math.min(1, larguraDisponivel / elementoCertificado.offsetWidth).toString();
+                const escala = Math.min(1, larguraDisponivel / elementoCertificado.offsetWidth);
+                elementoCertificado.style.transform = `scale(${escala})`;
+                elementoCertificado.style.transformOrigin = 'top center';
+                previewWrapper.style.height = `${707 * escala}px`;
             }
         }
 
@@ -564,7 +598,7 @@
             const padronizar = valor => String(valor).padStart(2, '0');
             const data = `${padronizar(agora.getDate())}/${padronizar(agora.getMonth() + 1)}/${agora.getFullYear()}`;
             const hora = `${padronizar(agora.getHours())}:${padronizar(agora.getMinutes())}:${padronizar(agora.getSeconds())}`;
-            dataHoraImpressao.textContent = `Data: ${data} | Hora: ${hora}`;
+            dataHoraImpressao.textContent = `São Paulo, ${data} | Hora: ${hora}`;
         }
 
         atualizarDataHoraImpressao();
@@ -615,8 +649,11 @@
                 return;
             }
 
+            const conteudoOriginalBtn = btnBaixar.innerHTML;
+
             try {
                 btnBaixar.disabled = true;
+                btnBaixar.innerHTML = '<span class="spinner"></span> Gerando PDF...';
                 statusMsg.style.color = '#163269';
                 statusMsg.textContent = 'Gerando seu certificado em PDF, aguarde um instante...';
 
@@ -631,8 +668,11 @@
                     backgroundColor: '#ffffff',
                     logging: false,
                     onclone: documentoClonado => {
-                        documentoClonado.getElementById('certificado-canvas').style.zoom = '1';
+                        const canvasClonado = documentoClonado.getElementById('certificado-canvas');
+                        canvasClonado.style.transform = 'scale(1)';
+                        canvasClonado.style.transformOrigin = '';
                         const previewClonado = documentoClonado.querySelector('.preview-wrapper');
+                        previewClonado.style.height = 'auto';
                         previewClonado.style.alignItems = 'flex-start';
                         previewClonado.style.overflow = 'visible';
                     }
@@ -672,6 +712,7 @@
                 statusMsg.textContent = 'Ocorreu um erro ao gerar o PDF. Tente novamente.';
             } finally {
                 btnBaixar.disabled = false;
+                btnBaixar.innerHTML = conteudoOriginalBtn;
             }
         }
     </script>
