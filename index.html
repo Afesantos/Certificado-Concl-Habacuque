@@ -320,6 +320,10 @@
             object-fit: contain;
             margin-bottom: -10px;
             mix-blend-mode: multiply;
+            user-select: none;
+            -webkit-user-select: none;
+            -webkit-user-drag: none;
+            -webkit-touch-callout: none;
         }
 
         .linha-assinatura {
@@ -486,6 +490,11 @@
         const statusMsg = document.getElementById('status-msg');
         const btnBaixar = document.getElementById('btnBaixarPdf');
         const dataHoraImpressao = document.getElementById('data-hora-impressao');
+        const imagemAssinatura = document.querySelector('.assinatura-img');
+
+        imagemAssinatura.draggable = false;
+        imagemAssinatura.addEventListener('contextmenu', event => event.preventDefault());
+        imagemAssinatura.addEventListener('dragstart', event => event.preventDefault());
 
         function atualizarDataHoraImpressao() {
             const agora = new Date();
