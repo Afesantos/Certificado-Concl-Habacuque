@@ -541,7 +541,9 @@
 
         // Gera o arquivo PDF contendo a imagem em alta resolução do certificado
         async function baixarCertificadoPDF() {
-            const nomeDigitado = inputNome.value.trim();
+            const nomeDigitado = formatarNomeProprio(inputNome.value.trim());
+            inputNome.value = nomeDigitado;
+            nomeCertificado.textContent = nomeDigitado || 'Nome do Aluno';
 
             if (!nomeDigitado) {
                 statusMsg.style.color = '#dc2626';
@@ -558,7 +560,6 @@
                 // Garante que as fontes externas (Great Vibes / Montserrat) estejam carregadas
                 await document.fonts.ready;
                 atualizarDataHoraImpressao();
-                nomeCertificado.textContent = formatarNomeProprio(nomeDigitado);
 
                 const elementoCertificado = document.getElementById('certificado-canvas');
 
