@@ -497,6 +497,12 @@
 
         atualizarDataHoraImpressao();
 
+        function formatarNomeProprio(valor) {
+            return valor
+                .toLocaleLowerCase('pt-BR')
+                .replace(/(^|[\s'-])(\p{L})/gu, (trecho, separador, letra) => separador + letra.toLocaleUpperCase('pt-BR'));
+        }
+
         // Atualiza o nome no certificado em tempo real e ajusta o tamanho da fonte se o nome for muito longo
         inputNome.addEventListener('input', function () {
             const valor = this.value.trim();
@@ -507,16 +513,21 @@
                 return;
             }
 
-            nomeCertificado.textContent = valor;
+            const nomeFormatado = formatarNomeProprio(valor);
+            nomeCertificado.textContent = nomeFormatado;
 
             // Ajuste dinâmico para nomes extensos não ultrapassarem a linha
-            if (valor.length > 36) {
+            if (nomeFormatado.length > 36) {
                 nomeCertificado.style.fontSize = '40px';
-            } else if (valor.length > 28) {
+            } else if (nomeFormatado.length > 28) {
                 nomeCertificado.style.fontSize = '46px';
             } else {
                 nomeCertificado.style.fontSize = '56px';
             }
+        });
+
+        inputNome.addEventListener('blur', function () {
+            this.value = formatarNomeProprio(this.value.trim());
         });
 
         // Gera o arquivo PDF contendo a imagem em alta resolução do certificado
@@ -538,6 +549,7 @@
                 // Garante que as fontes externas (Great Vibes / Montserrat) estejam carregadas
                 await document.fonts.ready;
                 atualizarDataHoraImpressao();
+                nomeCertificado.textContent = formatarNomeProprio(nomeDigitado);
 
                 const elementoCertificado = document.getElementById('certificado-canvas');
 
